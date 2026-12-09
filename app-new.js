@@ -95,7 +95,26 @@ function prepareWaveArm(img,el,blink){
   blinkCtx.shadowBlur=0;blinkCtx.globalCompositeOperation='destination-out';traceWaveArm(blinkCtx);blinkCtx.fill();
   el.classList.add('ready-art');
 }
-function renderPose(r){let stage=$('robot-stage');if(!r){stage.innerHTML='';poseKey='';return}if(r===poseKey)return;poseKey=r;let old=stage.querySelector('.robot-pose.visible');if(old){old.classList.remove('visible');old.classList.add('leaving');setTimeout(()=>old.remove(),700)}let p=poses[r],el=document.createElement('span');el.className=r==='ready'?'robot-pose waving':'robot-pose';el.style.cssText=`left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[3]}px`;el.innerHTML=`<img src="./assets/robot-${r}.png" alt=""><canvas class="body-art" aria-hidden="true"></canvas><canvas class="eye-blink" aria-hidden="true"></canvas><canvas class="wave-arm" aria-hidden="true"></canvas>`;stage.append(el);let img=el.querySelector('img'),blink=el.querySelector('.eye-blink');const ready=()=>{drawBlinkOverlay(img,blink,r);if(r==='ready')prepareWaveArm(img,el,blink)};if(img.complete&&img.naturalWidth)ready();else img.onload=ready;requestAnimationFrame(()=>el.classList.add('visible'))}
+function prepareCoinGleam(img,el){
+  const mask=document.createElement('canvas');
+  mask.width=img.naturalWidth;mask.height=img.naturalHeight;
+  const ctx=mask.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(0,0,mask.width,mask.height).data;
+  const out=ctx.createImageData(mask.width,mask.height);
+  for(let y=65;y<150;y++)for(let x=15;x<110;x++){
+    const i=(y*mask.width+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2],a=pixels[i+3];
+    if(a>80&&r>150&&g>75&&b<170&&r>g*1.08&&g>b*1.25){
+      out.data[i]=255;out.data[i+1]=255;out.data[i+2]=255;out.data[i+3]=a;
+    }
+  }
+  ctx.putImageData(out,0,0);
+  const gleam=el.querySelector('.coin-glint');
+  const url=`url("${mask.toDataURL('image/png')}")`;
+  gleam.style.maskImage=url;gleam.style.webkitMaskImage=url;
+  el.classList.add('gleaming');
+}
+function renderPose(r){let stage=$('robot-stage');if(!r){stage.innerHTML='';poseKey='';return}if(r===poseKey)return;poseKey=r;let old=stage.querySelector('.robot-pose.visible');if(old){old.classList.remove('visible');old.classList.add('leaving');setTimeout(()=>old.remove(),700)}let p=poses[r],el=document.createElement('span');el.className=r==='ready'?'robot-pose waving':'robot-pose';el.style.cssText=`left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[3]}px`;el.innerHTML=`<img src="./assets/robot-${r}.png" alt=""><canvas class="body-art" aria-hidden="true"></canvas><canvas class="eye-blink" aria-hidden="true"></canvas><canvas class="wave-arm" aria-hidden="true"></canvas>${r==='coin'?'<span class="coin-glint" aria-hidden="true"></span>':''}`;stage.append(el);let img=el.querySelector('img'),blink=el.querySelector('.eye-blink');const ready=()=>{drawBlinkOverlay(img,blink,r);if(r==='ready')prepareWaveArm(img,el,blink);if(r==='coin')prepareCoinGleam(img,el)};if(img.complete&&img.naturalWidth)ready();else img.onload=ready;requestAnimationFrame(()=>el.classList.add('visible'))}
 function renderChecks(v){
   const checklist=$('checklist');
   checklist.style.top=(v.ct??(v.result?405:434))+'px';
