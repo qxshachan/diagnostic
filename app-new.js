@@ -42,18 +42,30 @@ function drawBlinkOverlay(img,canvas,pose){
   canvas.width=w;canvas.height=h;
   ctx.drawImage(img,0,0);
   const source=ctx.getImageData(0,0,w,h).data;
-  const overlay=ctx.createImageData(w,h);
+  const closed=ctx.createImageData(w,h);
+  closed.data.set(source);
   for(const [x,y,bw,bh] of eyeRegions[pose]){
+    const face=[[],[],[]];
+    for(let py=y-4;py<y+bh+4;py++)for(let px=x-4;px<x+bw+4;px++){
+      if(px<0||py<0||px>=w||py>=h||px>=x&&px<x+bw&&py>=y&&py<y+bh)continue;
+      const i=(py*w+px)*4,r=source[i],g=source[i+1],b=source[i+2];
+      if(source[i+3]>230&&r<95&&g<125&&b<165&&Math.min(g-r,b-r)<45){
+        face[0].push(r);face[1].push(g);face[2].push(b);
+      }
+    }
+    const base=face.map((values,index)=>values.length?values.sort((a,b)=>a-b)[values.length>>1]:[18,46,71][index]);
     for(let py=y;py<y+bh;py++)for(let px=x;px<x+bw;px++){
       const i=(py*w+px)*4;
-      const cyan=Math.min(source[i+1]-source[i],source[i+2]-source[i]);
-      const alpha=Math.max(0,Math.min(255,(cyan-8)*5));
-      overlay.data[i]=13;overlay.data[i+1]=37;overlay.data[i+2]=59;
-      overlay.data[i+3]=Math.max(overlay.data[i+3],alpha);
+      const r=source[i],g=source[i+1],b=source[i+2];
+      const cyan=Math.min(g-r,b-r);
+      const hue=Math.max(0,Math.min(1,(cyan-22)/45));
+      const light=Math.max(0,Math.min(1,(Math.max(g,b)-65)/40));
+      const strength=hue*light;
+      if(strength<.02)continue;
+      for(let channel=0;channel<3;channel++)closed.data[i+channel]=source[i+channel]*(1-strength)+base[channel]*strength;
     }
   }
-  ctx.clearRect(0,0,w,h);
-  ctx.putImageData(overlay,0,0);
+  ctx.putImageData(closed,0,0);
   ctx.strokeStyle='#5ceaff';ctx.lineWidth=1.5;ctx.lineCap='round';
   ctx.shadowColor='#5ceaff';ctx.shadowBlur=3;
   for(const [x,y,bw,bh] of eyeRegions[pose]){
