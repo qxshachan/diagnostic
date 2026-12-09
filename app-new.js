@@ -76,7 +76,26 @@ function drawBlinkOverlay(img,canvas,pose){
   }
   canvas.classList.add('ready');
 }
-function renderPose(r){let stage=$('robot-stage');if(!r){stage.innerHTML='';poseKey='';return}if(r===poseKey)return;poseKey=r;let old=stage.querySelector('.robot-pose.visible');if(old){old.classList.remove('visible');old.classList.add('leaving');setTimeout(()=>old.remove(),700)}let p=poses[r],el=document.createElement('span');el.className='robot-pose';el.style.cssText=`left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[3]}px`;el.innerHTML=`<img src="./assets/robot-${r}.png" alt=""><canvas class="eye-blink" aria-hidden="true"></canvas>`;stage.append(el);let img=el.querySelector('img'),canvas=el.querySelector('canvas');if(img.complete&&img.naturalWidth)drawBlinkOverlay(img,canvas,r);else img.onload=()=>drawBlinkOverlay(img,canvas,r);requestAnimationFrame(()=>el.classList.add('visible'))}
+function traceWaveArm(ctx){
+  const points=[[-2,43],[27,43],[39,51],[42,70],[49,80],[58,90],[61,100],[58,108],[50,112],[40,107],[27,96],[14,82],[0,65]];
+  ctx.beginPath();ctx.moveTo(...points[0]);
+  for(const point of points.slice(1))ctx.lineTo(...point);
+  ctx.closePath();
+}
+function prepareWaveArm(img,el,blink){
+  const w=img.naturalWidth,h=img.naturalHeight;
+  const body=el.querySelector('.body-art'),arm=el.querySelector('.wave-arm');
+  for(const canvas of [body,arm]){canvas.width=w;canvas.height=h}
+  const bodyCtx=body.getContext('2d'),armCtx=arm.getContext('2d');
+  bodyCtx.drawImage(img,0,0);
+  bodyCtx.globalCompositeOperation='destination-out';traceWaveArm(bodyCtx);bodyCtx.fill();
+  armCtx.drawImage(img,0,0);
+  armCtx.globalCompositeOperation='destination-in';traceWaveArm(armCtx);armCtx.fill();
+  const blinkCtx=blink.getContext('2d');
+  blinkCtx.shadowBlur=0;blinkCtx.globalCompositeOperation='destination-out';traceWaveArm(blinkCtx);blinkCtx.fill();
+  el.classList.add('ready-art');
+}
+function renderPose(r){let stage=$('robot-stage');if(!r){stage.innerHTML='';poseKey='';return}if(r===poseKey)return;poseKey=r;let old=stage.querySelector('.robot-pose.visible');if(old){old.classList.remove('visible');old.classList.add('leaving');setTimeout(()=>old.remove(),700)}let p=poses[r],el=document.createElement('span');el.className=r==='ready'?'robot-pose waving':'robot-pose';el.style.cssText=`left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[3]}px`;el.innerHTML=`<img src="./assets/robot-${r}.png" alt=""><canvas class="body-art" aria-hidden="true"></canvas><canvas class="eye-blink" aria-hidden="true"></canvas><canvas class="wave-arm" aria-hidden="true"></canvas>`;stage.append(el);let img=el.querySelector('img'),blink=el.querySelector('.eye-blink');const ready=()=>{drawBlinkOverlay(img,blink,r);if(r==='ready')prepareWaveArm(img,el,blink)};if(img.complete&&img.naturalWidth)ready();else img.onload=ready;requestAnimationFrame(()=>el.classList.add('visible'))}
 function renderChecks(v){
   const checklist=$('checklist');
   checklist.style.top=(v.ct??(v.result?405:434))+'px';
