@@ -1,6 +1,18 @@
 const $=id=>document.getElementById(id);
 const names=['Договор и баланс','Авария или работы','Состояние линии','Ваши устройства','Соединение'];
-const poses={ready:[107,135,176,180,76,61,112,62],coin:[106,135,178,180,86,55,120,59],tool:[103,135,184,180,82,55,120,59],debt:[110,106,170,180,72,65,112,65],cable:[105,135,180,180,77,57,114,61],'cable-cut':[112,106,166,180,60,58,98,68],router:[107,135,176,180,75,58,111,63],confused:[116,106,159,180,60,64,100,63],globe:[112,135,166,180,65,56,101,60],success:[111,135,168,180,69,58,105,63]};
+const poses={ready:[107,135,176,180],coin:[106,135,178,180],tool:[103,135,184,180],debt:[110,106,170,180],cable:[105,135,180,180],'cable-cut':[112,106,166,180],router:[107,135,176,180],confused:[116,106,159,180],globe:[112,135,166,180],success:[111,135,168,180]};
+const eyeRegions={
+  ready:[[77,54,36,19],[112,61,25,20]],
+  coin:[[84,53,35,19],[116,60,25,19]],
+  tool:[[90,54,35,19],[122,60,24,20]],
+  debt:[[80,60,36,19],[115,64,25,25]],
+  cable:[[83,54,35,19],[114,61,28,20]],
+  'cable-cut':[[69,57,35,18],[103,63,25,16]],
+  router:[[81,53,35,20],[113,60,26,20]],
+  confused:[[63,48,38,21],[98,58,27,19]],
+  globe:[[68,54,35,19],[101,61,25,20]],
+  success:[[74,59,35,17],[106,66,26,19]]
+};
 const s={
 ready:{n:'Первый этап',r:'ready',t:'Проверю подключение за 15 секунд',d:'Проверим оплату, подключение, кабель и роутер.<br>Вам ничего делать не нужно',b:[['Начать проверку','start']]},
 contract:{n:'Проверка договора',r:'coin',t:'Проверяю договор и баланс',d:'Шаг 1 из 5<br>Сверяю баланс и проверяю, есть ли задолженность.',a:0,b:[['Отмена','reset','secondary']]},
@@ -23,7 +35,36 @@ success:{n:'Всё в порядке',r:'success',result:0,t:'Всё работ�
 const flows={healthy:['ready','contract','tech','line','router','connection','success'],debt:['ready','contract','debt','promise','paid'],outage:['ready','contract','tech','outage'],cable:['ready','contract','tech','line','cableBreak'],device:['ready','contract','tech','line','router','notDetected','rebootFailed','callEmpty','callSelected','masterCalled']};
 let flow='healthy',idx=0,playing=false,elapsed=0,startTime=0,tickId=0,poseKey='';
 const key=()=>flows[flow][idx];
-function renderPose(r){let stage=$('robot-stage');if(!r){stage.innerHTML='';poseKey='';return}if(r===poseKey)return;poseKey=r;let old=stage.querySelector('.robot-pose.visible');if(old){old.classList.remove('visible');old.classList.add('leaving');setTimeout(()=>old.remove(),700)}let p=poses[r],el=document.createElement('span');el.className='robot-pose';el.style.cssText=`left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[3]}px;--eye1x:${p[4]}px;--eye1y:${p[5]}px;--eye2x:${p[6]}px;--eye2y:${p[7]}px`;el.innerHTML=`<img src="./assets/robot-${r}.png" alt=""><span class="eyelid one"></span><span class="eyelid two"></span>`;stage.append(el);requestAnimationFrame(()=>el.classList.add('visible'))}
+function drawBlinkOverlay(img,canvas,pose){
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!ctx)return;
+  const w=img.naturalWidth,h=img.naturalHeight;
+  canvas.width=w;canvas.height=h;
+  ctx.drawImage(img,0,0);
+  const source=ctx.getImageData(0,0,w,h).data;
+  const overlay=ctx.createImageData(w,h);
+  for(const [x,y,bw,bh] of eyeRegions[pose]){
+    for(let py=y;py<y+bh;py++)for(let px=x;px<x+bw;px++){
+      const i=(py*w+px)*4;
+      const cyan=Math.min(source[i+1]-source[i],source[i+2]-source[i]);
+      const alpha=Math.max(0,Math.min(255,(cyan-8)*5));
+      overlay.data[i]=13;overlay.data[i+1]=37;overlay.data[i+2]=59;
+      overlay.data[i+3]=Math.max(overlay.data[i+3],alpha);
+    }
+  }
+  ctx.clearRect(0,0,w,h);
+  ctx.putImageData(overlay,0,0);
+  ctx.strokeStyle='#5ceaff';ctx.lineWidth=1.5;ctx.lineCap='round';
+  ctx.shadowColor='#5ceaff';ctx.shadowBlur=3;
+  for(const [x,y,bw,bh] of eyeRegions[pose]){
+    const cy=y+bh*.58;
+    ctx.beginPath();ctx.moveTo(x+bw*.3,cy);
+    ctx.quadraticCurveTo(x+bw*.5,cy+1,x+bw*.7,cy);
+    ctx.stroke();
+  }
+  canvas.classList.add('ready');
+}
+function renderPose(r){let stage=$('robot-stage');if(!r){stage.innerHTML='';poseKey='';return}if(r===poseKey)return;poseKey=r;let old=stage.querySelector('.robot-pose.visible');if(old){old.classList.remove('visible');old.classList.add('leaving');setTimeout(()=>old.remove(),700)}let p=poses[r],el=document.createElement('span');el.className='robot-pose';el.style.cssText=`left:${p[0]}px;top:${p[1]}px;width:${p[2]}px;height:${p[3]}px`;el.innerHTML=`<img src="./assets/robot-${r}.png" alt=""><canvas class="eye-blink" aria-hidden="true"></canvas>`;stage.append(el);let img=el.querySelector('img'),canvas=el.querySelector('canvas');if(img.complete&&img.naturalWidth)drawBlinkOverlay(img,canvas,r);else img.onload=()=>drawBlinkOverlay(img,canvas,r);requestAnimationFrame(()=>el.classList.add('visible'))}
 function renderChecks(v){
   const checklist=$('checklist');
   checklist.style.top=(v.ct??(v.result?405:434))+'px';
