@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3f4f6" />
+  <title>Диагностика — проверка договора</title>
+  <link rel="stylesheet" href="./contract-video.css?v=1" />
+</head>
+<body>
+  <main class="preview">
+    <article class="screen" aria-label="Диагностика: проверка договора">
+      <header class="topbar">
+        <h1>Диагностика</h1>
+        <a class="close" href="./index.html" aria-label="Закрыть"><img src="./assets/contract-close.svg" alt="" /></a>
+      </header>
+
+      <nav class="steps" aria-label="Этапы диагностики">
+        <span class="active">Договор</span><span>Линия</span><span>Кабель</span><span>Устройство</span><span>Сеть</span>
+      </nav>
+
+      <section class="robot-card" aria-label="Робот проверяет договор">
+        <img class="ellipse ellipse-one" src="./assets/contract-bg-1.svg" alt="" />
+        <img class="ellipse ellipse-two" src="./assets/contract-bg2.svg" alt="" />
+        <img class="ellipse ellipse-three" src="./assets/contract-bg3.svg" alt="" />
+        <video class="robot-video" autoplay muted loop playsinline preload="auto" poster="./assets/contract-robot-poster.png" aria-label="Анимированный робот с лупой и договором">
+          <source src="./assets/contract-robot-alpha.webm" type="video/webm" />
+        </video>
+        <div class="robot-caption">
+          <span>Проверяю договор №34324</span>
+          <small>Статус, оплату, баланс..</small>
+        </div>
+      </section>
+
+      <section class="result" aria-label="Результат проверки">
+        <h2>Проблемы с договором</h2>
+        <p>Ваш договор отключен, пожалуйста, свяжитесь с горячей линией для решения проблемы</p>
+      </section>
+
+      <section class="checks" aria-label="Проверки">
+        <div class="check-row">
+          <span class="check-icon error"><img src="./assets/contract-shield.svg" alt="" /></span>
+          <span class="check-label">Статус договора</span>
+          <span class="check-status error-text">Отключен</span>
+        </div>
+        <div class="check-row">
+          <span class="check-icon"></span>
+          <span class="check-label">Баланс</span>
+          <span class="check-status">В очереди</span>
+        </div>
+        <div class="check-row">
+          <span class="check-icon"></span>
+          <span class="check-label">Оплата</span>
+          <span class="check-status">В очереди</span>
+        </div>
+      </section>
+
+      <button class="hotline" type="button">Позвонить на горячую линию</button>
+    </article>
+  </main>
+  <script>
+    const video = document.querySelector('.robot-video');
+    video.play().catch(() => {
+      document.addEventListener('pointerdown', () => video.play(), { once: true });
+    });
+  </script>
+</body>
+</html>
